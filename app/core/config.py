@@ -11,8 +11,9 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     API_PREFIX: str = "/api/v1"
     CORS_ORIGINS: list[str] = []  # ví dụ: ["https://admin.example.com"]; app mobile native không cần CORS
+    GOOGLE_CLIENT_IDS: list[str] = []  # tùy chọn: danh sách Google OAuth Client ID hợp lệ
 
-    # PostgreSQL (asyncpg). Ví dụ: postgresql+asyncpg://user:pass@host:5432/dbname
+    # PostgreSQL
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/finance_db"
     DB_ECHO: bool = False
 
@@ -25,19 +26,14 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     BCRYPT_ROUNDS: int = Field(12, ge=4, le=16)
 
-    # --- AI / LLM (qua LiteLLM: đổi nhà cung cấp chỉ cần đổi LLM_MODEL + khoá API tương ứng) ---
-    # Ví dụ: anthropic/claude-sonnet-5-5 · openai/gpt-4o · gemini/gemini-2.5-pro
+    # --- AI / LLM 
     LLM_MODEL: str = "anthropic/claude-sonnet-5-5"
-    LLM_API_KEY: str | None = None  # bỏ trống = LiteLLM tự đọc ANTHROPIC_API_KEY / OPENAI_API_KEY ...
+    LLM_API_KEY: str | None = None
     LLM_API_BASE: str | None = None
     LLM_MAX_TOKENS: int = Field(2048, ge=64, le=32000)
-    # None = KHÔNG gửi (khuyến nghị). Theo LiteLLM, claude-sonnet-5-5 chỉ chấp nhận temperature=1: đặt giá trị khác sẽ báo lỗi cấu hình.
     LLM_TEMPERATURE: float | None = Field(None, ge=0, le=2)
     LLM_TIMEOUT_SECONDS: float = Field(60, gt=0)
     LLM_NUM_RETRIES: int = Field(2, ge=0, le=5)
-    # Ép model BẮT BUỘC gọi tool trích xuất (tool_choice = named tool). Mặc định TẮT vì một số model (theo dữ liệu của
-    # LiteLLM: claude-sonnet-5-5) không hỗ trợ; khi tắt ta dùng tool_choice=auto + prompt chặt + vòng tự sửa.
-    # Bật (true) cho nhà cung cấp có hỗ trợ (vd openai/gpt-4o) để tăng độ tin cậy.
     LLM_TOOL_CHOICE_BAT_BUOC: bool = False
 
     AI_MAX_TOOL_ROUNDS: int = Field(6, ge=1, le=12)          # số vòng gọi công cụ tối đa mỗi câu hỏi

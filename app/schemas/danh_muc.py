@@ -32,3 +32,9 @@ class DanhMucRead(DocTuORM):
     loai: LoaiDanhMuc
     bieu_tuong: str | None
     trang_thai: TrangThaiDanhMuc
+
+
+class DanhMucAdminRead(DanhMucRead):
+    ten_nguoi_dung: str | None = None
+    email_nguoi_dung: str | None = None
+    ngay_tao: datetime | None = None

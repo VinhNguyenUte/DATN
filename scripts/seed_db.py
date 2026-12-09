@@ -3,6 +3,7 @@
 Thực thi:
     python -m scripts.seed_db
 """
+import argparse
 import asyncio
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -40,12 +41,12 @@ from app.models.giao_dich import tinh_thanh_tien
 from app.services.danh_muc_service import tao_danh_muc_mac_dinh
 
 
-async def seed() -> None:
+async def seed(target_email: str = "user@finai.vn") -> None:
     now = datetime.now(timezone.utc)
     today = now.date()
 
     async with AsyncSessionLocal() as session:
-        print("--- Bắt đầu dọn dẹp và khởi tạo dữ liệu mẫu ---")
+        print(f"--- Bắt đầu dọn dẹp và khởi tạo dữ liệu mẫu cho {target_email} ---")
 
         # 1. Tạo hoặc cập nhật người dùng ADMIN
         admin_email = "admin@finai.vn"
@@ -64,16 +65,15 @@ async def seed() -> None:
             print(f"-> Đã tạo Admin: {admin_email} (Mật khẩu: 123456)")
         else:
             admin.vai_tro = VaiTro.QUANTRIVIEN
-            admin.mat_khau_ma_hoa = hash_password("123456")
-            print(f"-> Đã cập nhật Admin: {admin_email}")
+            print(f"-> Đã giữ nguyên Admin: {admin_email}")
 
-        # 2. Tạo hoặc cập nhật người dùng chính USER
-        user_email = "user@finai.vn"
+        # 2. Tìm hoặc tạo người dùng mục tiêu
+        user_email = target_email.strip().lower()
         user = await session.scalar(select(NguoiDung).where(NguoiDung.email == user_email))
         if not user:
             user = NguoiDung(
                 email=user_email,
-                ho_ten="Nguyễn Nhật Minh",
+                ho_ten="Nguyễn Nhật Minh" if user_email == "user@finai.vn" else user_email.split("@")[0],
                 mat_khau_ma_hoa=hash_password("123456"),
                 vai_tro=VaiTro.NGUOIDUNG,
                 trang_thai=TrangThaiNguoiDung.HOATDONG,
@@ -81,11 +81,14 @@ async def seed() -> None:
             session.add(user)
             await session.flush()
             session.add_all(tao_danh_muc_mac_dinh(user.ma_nguoi_dung))
-            print(f"-> Đã tạo User chính: {user_email} (Mật khẩu: 123456)")
+            print(f"-> Đã tạo User: {user_email} (Mật khẩu: 123456)")
         else:
-            user.mat_khau_ma_hoa = hash_password("123456")
-            user.ho_ten = "Nguyễn Nhật Minh"
-            print(f"-> Đã cập nhật User chính: {user_email}")
+            # Nếu user chưa có danh mục mặc định thì bổ sung
+            has_cat = await session.scalar(select(DanhMuc.ma_danh_muc).where(DanhMuc.ma_nguoi_dung == user.ma_nguoi_dung))
+            if not has_cat:
+                session.add_all(tao_danh_muc_mac_dinh(user.ma_nguoi_dung))
+                await session.flush()
+            print(f"-> Đã tìm thấy User: {user_email} ({user.ho_ten})")
 
         uid = user.ma_nguoi_dung
 
@@ -405,4 +408,7 @@ async def seed() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(seed())
+    parser = argparse.ArgumentParser(description="Nạp dữ liệu mẫu cho FinAI Backend")
+    parser.add_argument("--email", default="user@finai.vn", help="Email tài khoản cần nạp dữ liệu mẫu")
+    args = parser.parse_args()
+    asyncio.run(seed(args.email))
