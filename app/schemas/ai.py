@@ -57,6 +57,13 @@ class NhapNhanhRequest(DauVao):
     tu_dong_luu: bool = Field(True, description="false = chỉ xem trước (bản nháp), không bao giờ ghi DB")
 
 
+class OcrHoaDonRequest(DauVao):
+    hinh_anh_base64: str = Field(min_length=20, max_length=15_000_000, description="Ảnh hóa đơn dạng base64")
+    mime_type: str = Field("image/jpeg", max_length=50)
+    ma_vi: MaDinhDanh | None = Field(None, description="Ép dùng ví này (bỏ qua việc AI đoán ví)")
+    tu_dong_luu: bool = Field(False, description="Mặc định false = trả bản nháp để người dùng xác nhận")
+
+
 class LyDoXacNhan(BaseModel):
     ma: str = Field(description="Mã máy đọc được, vd AI_SO_TIEN_KHONG_KHOP")
     thong_diep: str

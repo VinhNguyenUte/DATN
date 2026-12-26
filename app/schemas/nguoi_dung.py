@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import EmailStr, Field, field_validator
 
-from app.models.enums import TrangThaiNguoiDung, VaiTro
+from app.models.enums import GoiDichVu, TrangThaiNguoiDung, VaiTro
 from app.schemas.common import DauVao, DocTuORM
 
 
@@ -44,10 +44,11 @@ class NguoiDungDoiMatKhau(DauVao):
 
 
 class NguoiDungQuanTriCapNhat(DauVao):
-    """Chỉ dành cho QUANTRIVIEN: đổi vai trò / chặn người dùng."""
+    """Chỉ dành cho QUANTRIVIEN: đổi vai trò / chặn / nâng cấp gói PRO người dùng."""
 
     vai_tro: VaiTro | None = None
     trang_thai: TrangThaiNguoiDung | None = None
+    goi_dich_vu: GoiDichVu | None = None
 
 
 class NguoiDungRead(DocTuORM):
@@ -59,5 +60,6 @@ class NguoiDungRead(DocTuORM):
     anh_dai_dien: str | None
     vai_tro: VaiTro
     trang_thai: TrangThaiNguoiDung
+    goi_dich_vu: GoiDichVu = GoiDichVu.MIENPHI
     ngay_tao: datetime
     ngay_cap_nhat: datetime

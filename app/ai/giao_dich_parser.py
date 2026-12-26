@@ -15,7 +15,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.ai.llm.base import LLMBadResponse, LLMClient, Message
-from app.ai.prompts import nhap_nhanh_he_thong
+from app.ai.prompts import nhap_nhanh_he_thong, ocr_hoa_don_he_thong
 from app.ai.schema_utils import tool_spec
 from app.ai.vn_amount import bo_dau, phan_tich_so_tien
 from app.core.timeutils import VN_TZ
@@ -118,6 +118,29 @@ def xay_messages(ctx: NguCanh, van_ban: str) -> list[Message]:
     return [
         {"role": "system", "content": he_thong},
         {"role": "user", "content": f"<van_ban_nguoi_dung>\n{an_toan}\n</van_ban_nguoi_dung>"},
+    ]
+
+
+def xay_messages_ocr(ctx: NguCanh, image_base64: str, mime_type: str = "image/jpeg") -> list[Message]:
+    he_thong = ocr_hoa_don_he_thong(
+        ctx.now,
+        [d.ten for d in ctx.danh_mucs if d.loai == LoaiDanhMuc.THU],
+        [d.ten for d in ctx.danh_mucs if d.loai == LoaiDanhMuc.CHI],
+        [v.ten for v in ctx.vis],
+    )
+    clean_b64 = image_base64.strip()
+    if clean_b64.startswith("data:") and ";base64," in clean_b64:
+        header, clean_b64 = clean_b64.split(";base64,", 1)
+        mime_type = header.replace("data:", "") or mime_type
+    return [
+        {"role": "system", "content": he_thong},
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Hãy đọc ảnh hóa đơn/biên lai này và gọi công cụ ghi_nhan_giao_dich."},
+                {"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{clean_b64}"}},
+            ],
+        },
     ]
 
 

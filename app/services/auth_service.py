@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.email_utils import gui_email_otp
 from app.core.exceptions import (
     BusinessRuleError,
     ConflictError,
@@ -103,9 +104,10 @@ async def quen_mat_khau(session: AsyncSession, email: str) -> QuenMatKhauRespons
     otp = f"{secrets.randbelow(900000) + 100000}"
     _OTP_STORE[email_norm] = (otp, time.monotonic() + _OTP_TTL_SECONDS)
     logger.info("OTP đặt lại mật khẩu cho %s: %s", email_norm, otp)
+    sent = await gui_email_otp(email_norm, user.ho_ten, otp)
     return QuenMatKhauResponse(
-        thong_bao="Mã OTP 6 số đã được gửi tới email của bạn (có hiệu lực trong 10 phút)",
-        otp_demo=otp,
+        thong_bao=f"Mã OTP 6 số đã được gửi tới email {email_norm} (có hiệu lực trong 10 phút)",
+        otp_demo=None if sent else otp,
     )
 
 

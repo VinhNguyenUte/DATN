@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     BCRYPT_ROUNDS: int = Field(12, ge=4, le=16)
 
+    # --- Email / SMTP (gửi OTP quên mật khẩu) ---
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM_EMAIL: str | None = None
+    SMTP_FROM_NAME: str = "FinAI Copilot"
+
     # --- AI / LLM 
     LLM_MODEL: str = "anthropic/claude-sonnet-5-5"
     LLM_API_KEY: str | None = None

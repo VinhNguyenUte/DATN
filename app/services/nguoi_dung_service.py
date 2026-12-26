@@ -1,11 +1,12 @@
 import asyncio
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BusinessRuleError, NotFoundError
 from app.core.security import hash_password, verify_password
 from app.models import NguoiDung
+from app.models.enums import GoiDichVu
 from app.schemas.common import PhanTrangParams
 from app.schemas.nguoi_dung import NguoiDungCapNhat, NguoiDungDoiMatKhau, NguoiDungQuanTriCapNhat
 
@@ -24,11 +25,24 @@ async def doi_mat_khau(session: AsyncSession, user: NguoiDung, data: NguoiDungDo
     await session.commit()
 
 
+async def nang_cap_pro(session: AsyncSession, user: NguoiDung) -> NguoiDung:
+    user.goi_dich_vu = GoiDichVu.TRAPHI
+    await session.commit()
+    return user
+
+
 # ---------- Quản trị viên ----------
 async def danh_sach_quan_tri(session: AsyncSession, tu_khoa: str | None, p: PhanTrangParams):
     cond = []
     if tu_khoa:
-        cond.append(func.lower(NguoiDung.email).contains(tu_khoa.lower(), autoescape=True))
+        kw = tu_khoa.strip().lower()
+        cond.append(
+            or_(
+                func.lower(NguoiDung.email).contains(kw, autoescape=True),
+                func.lower(NguoiDung.ho_ten).contains(kw, autoescape=True),
+                func.lower(NguoiDung.ma_nguoi_dung).contains(kw, autoescape=True),
+            )
+        )
     tong = await session.scalar(select(func.count()).select_from(NguoiDung).where(*cond))
     rows = (
         await session.scalars(

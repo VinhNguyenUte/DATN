@@ -10,7 +10,7 @@ from app.core.security import giai_ma_token
 from app.ai.rate_limit import limiter
 from app.db.session import get_db, get_session_factory
 from app.models import NguoiDung
-from app.models.enums import TrangThaiNguoiDung, VaiTro
+from app.models.enums import GoiDichVu, TrangThaiNguoiDung, VaiTro
 from app.schemas.common import UUID_PATTERN, PhanTrangParams
 
 settings = get_settings()
@@ -64,6 +64,11 @@ async def get_ai_user(
         raise UnauthorizedError("Token không hợp lệ", code="TOKEN_KHONG_HOP_LE")
     if user.trang_thai == TrangThaiNguoiDung.CHAN:
         raise ForbiddenError("Tài khoản đã bị chặn", code="TAI_KHOAN_BI_CHAN")
+    if user.goi_dich_vu != GoiDichVu.TRAPHI and user.vai_tro != VaiTro.QUANTRIVIEN:
+        raise ForbiddenError(
+            "Tính năng AI chỉ dành cho tài khoản trả phí (PRO). Vui lòng nâng cấp để sử dụng.",
+            code="CAN_GOI_PRO",
+        )
     limiter.check(user.ma_nguoi_dung, moi_phut=settings.AI_GIOI_HAN_MOI_PHUT, moi_gio=settings.AI_GIOI_HAN_MOI_GIO)
     return user
 

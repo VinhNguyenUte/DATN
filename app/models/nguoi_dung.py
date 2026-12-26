@@ -7,7 +7,7 @@ from sqlalchemy import DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, new_uuid
-from app.models.enums import TrangThaiNguoiDung, VaiTro, enum_column
+from app.models.enums import GoiDichVu, TrangThaiNguoiDung, VaiTro, enum_column
 
 if TYPE_CHECKING:
     from app.models.ai import AIPhanTich, PhienHoiThoai
@@ -18,15 +18,12 @@ if TYPE_CHECKING:
     from app.models.tai_khoan_ngan_hang import TaiKhoanNganHang
     from app.models.tiet_kiem import MucTieuTietKiem
 
-# Quan hệ 1-N từ người dùng: xoá user -> DB tự xoá toàn bộ dữ liệu của user (ON DELETE CASCADE).
-# passive_deletes=True: ORM không load cả collection ra chỉ để xoá.
+
 _OWNED = dict(cascade="all, delete-orphan", passive_deletes=True)
 
 
 class NguoiDung(TimestampMixin, Base):
     __tablename__ = "nguoi_dung"
-    # ngay_cap_nhat do DB sinh khi UPDATE (onupdate=now()). eager_defaults: lấy luôn giá trị đó lúc flush (RETURNING)
-    # để không bị expire -> tránh lazy-load ngầm (lỗi trong async) khi serialize response.
     __mapper_args__ = {"eager_defaults": True}
 
     ma_nguoi_dung: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
@@ -44,6 +41,12 @@ class NguoiDung(TimestampMixin, Base):
         enum_column(TrangThaiNguoiDung, "trang_thai_nguoi_dung"),
         default=TrangThaiNguoiDung.HOATDONG,
         server_default=TrangThaiNguoiDung.HOATDONG.value,
+        nullable=False,
+    )
+    goi_dich_vu: Mapped[GoiDichVu] = mapped_column(
+        enum_column(GoiDichVu, "goi_dich_vu"),
+        default=GoiDichVu.MIENPHI,
+        server_default=GoiDichVu.MIENPHI.value,
         nullable=False,
     )
     ngay_cap_nhat: Mapped[datetime] = mapped_column(
