@@ -6,8 +6,8 @@ from app.ai.llm.factory import get_llm_client
 from app.api.deps import AiUser, CurrentUser, DbSession, MaPath, PhanTrang, SessionFactory
 from app.models.enums import LoaiPhanTich
 from app.schemas.ai import (
-    AIPhanTichCapNhat, AIPhanTichRead, KetQuaNhapNhanh, NhapNhanhRequest, PhanTichYeuCau, PhienHoiThoaiCapNhat,
-    PhienHoiThoaiChiTiet, PhienHoiThoaiRead, TroLyChatRequest,
+    AIPhanTichCapNhat, AIPhanTichRead, KetQuaNhapNhanh, NhapNhanhRequest, OcrHoaDonRequest, PhanTichYeuCau,
+    PhienHoiThoaiCapNhat, PhienHoiThoaiChiTiet, PhienHoiThoaiRead, TroLyChatRequest,
 )
 from app.schemas.common import KetQuaPhanTrang
 from app.services import ai_giao_dich_service, ai_phan_tich_service, tro_ly_service
@@ -28,6 +28,14 @@ SSE_HEADERS = {
 )
 async def nhap_nhanh(req: NhapNhanhRequest, user: AiUser, factory: SessionFactory, llm: LLMClient = Depends(get_llm_client)):
     return await ai_giao_dich_service.nhap_nhanh(factory, llm, user.ma_nguoi_dung, req)
+
+
+@router.post(
+    "/ocr-hoa-don", response_model=KetQuaNhapNhanh,
+    summary="Quét ảnh hóa đơn bằng AI OCR để trích xuất giao dịch (trả bản nháp để xác nhận)",
+)
+async def ocr_hoa_don(req: OcrHoaDonRequest, user: AiUser, factory: SessionFactory, llm: LLMClient = Depends(get_llm_client)):
+    return await ai_giao_dich_service.ocr_hoa_don(factory, llm, user.ma_nguoi_dung, req)
 
 
 # ---------- (b) Trợ lý tài chính: chat streaming (SSE) ----------

@@ -14,7 +14,6 @@ if TYPE_CHECKING:
 
 class ThongBao(TimestampMixin, Base):
     __tablename__ = "thong_bao"
-    # Truy vấn chính: "thông báo chưa đọc của user" (badge trên app mobile).
     __table_args__ = (Index("ix_thong_bao_nguoi_dung_da_xem", "ma_nguoi_dung", "da_xem"),)
 
     ma_thong_bao: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)

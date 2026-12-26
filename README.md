@@ -12,6 +12,7 @@ python -m scripts.tao_quan_tri admin@congty.vn # quản trị viên đầu tiên
 python -m scripts.kiem_tra_llm                 # KIỂM TRA CẤU HÌNH AI
 uvicorn app.main:app                           # Swagger: http://localhost:8000/docs
 FE: npx expo start
+Build: eas build -p android --profile preview
 ```
 > PostgreSQL dùng locale UTF-8 (vd `en_US.UTF-8`) để `ILIKE`/sắp xếp tiếng Việt đúng.
 

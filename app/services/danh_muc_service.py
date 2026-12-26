@@ -3,6 +3,7 @@ import unicodedata
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models import ChiTietGiaoDich, DanhMuc
@@ -122,7 +123,14 @@ async def danh_sach_quan_tri(session: AsyncSession, trang_thai: TrangThaiDanhMuc
     cond = [DanhMuc.trang_thai == trang_thai]
     tong = await session.scalar(select(func.count()).select_from(DanhMuc).where(*cond))
     rows = (
-        await session.scalars(select(DanhMuc).where(*cond).order_by(DanhMuc.ngay_tao).limit(p.kich_thuoc).offset(p.offset))
+        await session.scalars(
+            select(DanhMuc)
+            .options(selectinload(DanhMuc.nguoi_dung))
+            .where(*cond)
+            .order_by(DanhMuc.ngay_tao.desc())
+            .limit(p.kich_thuoc)
+            .offset(p.offset)
+        )
     ).all()
     return rows, tong or 0
 

@@ -14,6 +14,11 @@ class TrangThaiNguoiDung(str, enum.Enum):
     CHAN = "CHAN"
 
 
+class GoiDichVu(str, enum.Enum):
+    MIENPHI = "MIENPHI"
+    TRAPHI = "TRAPHI"
+
+
 class LoaiTaiKhoan(str, enum.Enum):
     NGANHANG = "NGANHANG"
     VIDIENTU = "VIDIENTU"
@@ -50,7 +55,7 @@ class LoaiPhanTich(str, enum.Enum):
 
 class LoaiThongBao(str, enum.Enum):
     VUOTHANMUC = "VUOTHANMUC"
-    NGUYCOTHAMHUT = "NGUYCOTHAMHUT"  # ERD ghi "NGUYCO THAMHUT" (có dấu cách) -> chuẩn hoá
+    NGUYCOTHAMHUT = "NGUYCOTHAMHUT"  
     HETHONG = "HETHONG"
 
 

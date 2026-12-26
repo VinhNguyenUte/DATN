@@ -28,7 +28,6 @@ class MucTieuTietKiem(TimestampMixin, Base):
     )
     tieu_de: Mapped[str] = mapped_column(String(100), nullable=False)
     so_tien_muc_tieu: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
-    # Denormalized = tổng ChiTietTietKiem.so_tien. Service layer phải cập nhật cùng transaction với khoản nạp/rút.
     so_tien_hien_tai: Mapped[Decimal] = mapped_column(
         Numeric(15, 2), default=Decimal("0"), server_default="0", nullable=False
     )

@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from app.api.deps import PhanTrang, AdminUser, DbSession, MaPath
 from app.models.enums import TrangThaiDanhMuc
 from app.schemas.common import KetQuaPhanTrang
-from app.schemas.danh_muc import DanhMucDuyet, DanhMucRead
+from app.schemas.danh_muc import DanhMucAdminRead, DanhMucDuyet, DanhMucRead
 from app.schemas.nguoi_dung import NguoiDungQuanTriCapNhat, NguoiDungRead
 from app.services import danh_muc_service, nguoi_dung_service
 
@@ -23,15 +23,27 @@ async def cap_nhat_nguoi_dung(ma_nguoi_dung: MaPath, data: NguoiDungQuanTriCapNh
     return await nguoi_dung_service.quan_tri_cap_nhat(db, admin, ma_nguoi_dung, data)
 
 
-@router.get("/danh-muc", response_model=KetQuaPhanTrang[DanhMucRead], summary="Danh mục theo trạng thái (mặc định: chờ duyệt)")
+@router.get("/danh-muc", response_model=KetQuaPhanTrang[DanhMucAdminRead], summary="Danh mục theo trạng thái (mặc định: chờ duyệt)")
 async def ds_danh_muc(
     _: AdminUser, db: DbSession, p: PhanTrang,
     trang_thai: TrangThaiDanhMuc = TrangThaiDanhMuc.CHUADUYET,
 ):
     rows, tong = await danh_muc_service.danh_sach_quan_tri(db, trang_thai, p)
-    return KetQuaPhanTrang[DanhMucRead](
-        items=[DanhMucRead.model_validate(r) for r in rows], tong=tong, trang=p.trang, kich_thuoc=p.kich_thuoc
-    )
+    items = [
+        DanhMucAdminRead(
+            ma_danh_muc=r.ma_danh_muc,
+            ma_nguoi_dung=r.ma_nguoi_dung,
+            ten=r.ten,
+            loai=r.loai,
+            bieu_tuong=r.bieu_tuong,
+            trang_thai=r.trang_thai,
+            ten_nguoi_dung=r.nguoi_dung.ho_ten if r.nguoi_dung else None,
+            email_nguoi_dung=r.nguoi_dung.email if r.nguoi_dung else None,
+            ngay_tao=r.ngay_tao,
+        )
+        for r in rows
+    ]
+    return KetQuaPhanTrang[DanhMucAdminRead](items=items, tong=tong, trang=p.trang, kich_thuoc=p.kich_thuoc)
 
 
 @router.patch("/danh-muc/{ma_danh_muc}/duyet", response_model=DanhMucRead)

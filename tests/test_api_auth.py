@@ -28,11 +28,83 @@ async def test_dang_ky_trung_email_409(client):
     assert r.status_code == 409 and r.json()["code"] == "EMAIL_DA_TON_TAI"
 
 
-async def test_dang_nhap_sai_thong_tin_khong_lo_email_ton_tai(client, an):
+async def test_dang_nhap_phan_biet_sai_mat_khau_va_tai_khoan_khong_ton_tai(client, an):
     sai_mk = await client.post("/api/v1/auth/dang-nhap", json={"email": an.email, "mat_khau": "SaiMatKhau1"})
     sai_email = await client.post("/api/v1/auth/dang-nhap", json={"email": "ko-co@example.com", "mat_khau": "SaiMatKhau1"})
-    assert sai_mk.status_code == sai_email.status_code == 401
-    assert sai_mk.json() == sai_email.json()  # cùng thông điệp -> không dò được email
+    assert sai_mk.status_code == 401 and sai_mk.json()["code"] == "SAI_MAT_KHAU"
+    assert sai_email.status_code == 401 and sai_email.json()["code"] == "TAI_KHOAN_KHONG_TON_TAI"
+
+
+async def test_quen_mat_khau_va_dat_lai_mat_khau(client, an):
+    not_found = await client.post("/api/v1/auth/quen-mat-khau", json={"email": "ko-co@example.com"})
+    assert not_found.status_code == 404 and not_found.json()["code"] == "TAI_KHOAN_KHONG_TON_TAI"
+
+    req = await client.post("/api/v1/auth/quen-mat-khau", json={"email": an.email})
+    assert req.status_code == 200
+    otp = req.json()["otp_demo"]
+    assert len(otp) == 6
+
+    bad_otp = await client.post(
+        "/api/v1/auth/dat-lai-mat-khau",
+        json={"email": an.email, "ma_otp": "000000" if otp != "000000" else "111111", "mat_khau_moi": "MatKhauMoi99"},
+    )
+    assert bad_otp.status_code == 400 and bad_otp.json()["code"] == "OTP_KHONG_HOP_LE"
+
+    ok = await client.post(
+        "/api/v1/auth/dat-lai-mat-khau",
+        json={"email": an.email, "ma_otp": otp, "mat_khau_moi": "MatKhauMoi99"},
+    )
+    assert ok.status_code == 200
+    assert (await client.post("/api/v1/auth/dang-nhap", json={"email": an.email, "mat_khau": "MatKhauMoi99"})).status_code == 200
+
+
+async def test_dang_nhap_google(client, monkeypatch):
+    # Thiếu id_token/access_token -> bị từ chối 422
+    no_tok = await client.post("/api/v1/auth/google", json={})
+    assert no_tok.status_code == 422
+
+    class _FakeResp:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    class _FakeAsyncClient:
+        def __init__(self, payload: dict, status_code: int = 200):
+            self._payload = payload
+            self._status = status_code
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url, **kwargs):
+            return _FakeResp(self._status, self._payload)
+
+    # Email chưa được Google xác thực -> từ chối 401
+    monkeypatch.setattr(
+        "app.services.auth_service.httpx.AsyncClient",
+        lambda **kw: _FakeAsyncClient({"email": "unverified@gmail.com", "email_verified": False}),
+    )
+    unverified = await client.post("/api/v1/auth/google", json={"access_token": "fake-google-access-token"})
+    assert unverified.status_code == 401 and unverified.json()["code"] == "GOOGLE_EMAIL_CHUA_XAC_THUC"
+
+    # Email đã được Google xác thực -> tạo tài khoản & trả về JWT
+    monkeypatch.setattr(
+        "app.services.auth_service.httpx.AsyncClient",
+        lambda **kw: _FakeAsyncClient(
+            {"email": "google.user@gmail.com", "email_verified": "true", "name": "Google User"}
+        ),
+    )
+    r = await client.post("/api/v1/auth/google", json={"id_token": "fake-google-id-token"})
+    assert r.status_code == 200
+    tok = r.json()["access_token"]
+    me = await client.get("/api/v1/nguoi-dung/toi", headers={"Authorization": f"Bearer {tok}"})
+    assert me.status_code == 200 and me.json()["email"] == "google.user@gmail.com"
 
 
 async def test_oauth2_form_cho_swagger(client, an):
